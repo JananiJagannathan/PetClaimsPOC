@@ -1,0 +1,124 @@
+<div class="page-shell">
+
+  <header class="page-header-bar">
+    <div class="page-header-left">
+      <a routerLink="/dashboard" class="back-pill">← Back to Dashboard</a>
+      <h1 class="page-title">Import &amp; Export Claims</h1>
+      <p class="page-subtitle">
+        Bulk-import claims from Excel (.xlsx) workbooks or export the full claims register.
+      </p>
+    </div>
+  </header>
+
+  <div class="ie-grid">
+
+    <!-- IMPORT CARD -->
+    <section class="surface-card">
+      <div class="card-header">
+        <div>
+          <h2>Import Claims from Excel</h2>
+          <p>Upload an <code>.xlsx</code> workbook containing a <strong>Claims</strong> sheet</p>
+        </div>
+      </div>
+
+      <label class="dropzone" for="excelFileInput">
+        <span class="dropzone-icon">📄</span>
+        @if (selectedFile) {
+          <strong>{{ selectedFile.name }}</strong>
+          <small>{{ (selectedFile.size / 1024) | number:'1.0-1' }} KB · Ready to import</small>
+        } @else {
+          <strong>Click to choose an .xlsx file</strong>
+          <small>Only Excel .xlsx files are supported</small>
+        }
+        <input
+          id="excelFileInput"
+          type="file"
+          accept=".xlsx"
+          (change)="onFileSelected($event)"
+        />
+      </label>
+
+      <div class="columns-guide">
+        <span>Required Excel columns (in order):</span>
+        <div class="col-pills">
+          <code>PolicyNumber</code>
+          <code>TreatmentDate</code>
+          <code>Clinic</code>
+          <code>Diagnosis</code>
+          <code>TreatmentDescription</code>
+          <code>ClaimedAmount</code>
+          <code>InvoiceNumber</code>
+          <code>DocumentName</code>
+        </div>
+      </div>
+
+      <div class="ie-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="importClaims()"
+          [disabled]="isImporting"
+        >
+          {{ isImporting ? 'Importing...' : '⬆ Import Claims' }}
+        </button>
+      </div>
+
+      @if (isImporting) {
+        <div class="alert-banner info spaced">Importing claims... Please wait.</div>
+      }
+
+      @if (importError) {
+        <div class="alert-banner error spaced">{{ importMessage }}</div>
+      }
+
+      @if (!importError && !isImporting && importMessage) {
+        <div class="alert-banner success spaced">{{ importMessage }}</div>
+      }
+    </section>
+
+    <!-- EXPORT CARD -->
+    <section class="surface-card">
+      <div class="card-header">
+        <div>
+          <h2>Export Claims to Excel</h2>
+          <p>Download policies, claims, decisions, and documents as an <code>.xlsx</code> workbook</p>
+        </div>
+      </div>
+
+      <div class="export-preview">
+        <div class="export-icon">📊</div>
+        <div>
+          <strong>PetClaims.xlsx</strong>
+          <p>Includes Policies, Claims, ClaimDecisions, and ClaimDocuments worksheets.</p>
+        </div>
+      </div>
+
+      <div class="ie-actions">
+        <button
+          type="button"
+          class="btn btn-success"
+          (click)="exportClaims()"
+          [disabled]="isExporting"
+        >
+          {{ isExporting ? 'Exporting...' : '⬇ Download Excel Workbook' }}
+        </button>
+      </div>
+
+      @if (isExporting) {
+        <div class="alert-banner info spaced">Preparing Excel workbook...</div>
+      }
+
+      @if (exportMessage) {
+        <div
+          class="alert-banner spaced"
+          [class.error]="exportError"
+          [class.success]="!exportError"
+        >
+          {{ exportMessage }}
+        </div>
+      }
+    </section>
+
+  </div>
+
+</div>

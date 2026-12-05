@@ -1,0 +1,172 @@
+.section-gap {
+  margin-bottom: 20px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mini-kpi {
+  padding: 16px;
+}
+
+.mini-kpi span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.mini-kpi strong {
+  font-size: 24px;
+}
+
+.mini-kpi.submitted { border-top: 3px solid #3b82f6; }
+.mini-kpi.review { border-top: 3px solid #f59e0b; }
+.mini-kpi.approved { border-top: 3px solid #10b981; }
+.mini-kpi.partial { border-top: 3px solid #8b5cf6; }
+.mini-kpi.rejected { border-top: 3px solid #ef4444; }
+.mini-kpi.avg { border-top: 3px solid #06b6d4; }
+
+.reports-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.month-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.month-bar-row {
+  display: grid;
+  gap: 6px;
+}
+
+.month-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.month-bar-label span {
+  color: var(--text-muted);
+}
+
+.month-bar-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.month-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #10b981);
+}
+
+.month-bar-values {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.month-bar-values small {
+  color: var(--text-muted);
+}
+
+.table-top-space {
+  margin-top: 18px;
+}
+
+.compact-table {
+  min-width: 520px;
+}
+
+.highest-list {
+  display: grid;
+  gap: 10px;
+}
+
+.highest-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.highest-item:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.rank-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.highest-meta strong {
+  display: block;
+  font-size: 14px;
+}
+
+.highest-meta small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.highest-val {
+  font-size: 16px;
+}
+
+@media (max-width: 1050px) {
+  .filter-grid,
+  .status-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reports-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .filter-grid,
+  .status-strip {
+    grid-template-columns: 1fr;
+  }
+}

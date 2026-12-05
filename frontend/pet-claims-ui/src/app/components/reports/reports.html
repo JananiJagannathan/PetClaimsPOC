@@ -1,0 +1,291 @@
+<div class="page-shell">
+
+  <!-- HEADER -->
+  <header class="page-header-bar">
+    <div class="page-header-left">
+      <a routerLink="/dashboard" class="back-pill no-print">← Back to Dashboard</a>
+      <h1 class="page-title">Claim History &amp; Reports</h1>
+      <p class="page-subtitle">
+        Filter historical claims, analyze monthly payout trends, and export reports.
+      </p>
+    </div>
+
+    <div class="header-actions no-print">
+      <button type="button" class="btn btn-secondary" (click)="exportCsv()" [disabled]="displayedClaims.length === 0">
+        Export CSV
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="printReport()">
+        🖨 Export PDF / Print
+      </button>
+      <button type="button" class="btn btn-primary" (click)="exportExcel()" [disabled]="exportingExcel">
+        {{ exportingExcel ? 'Exporting...' : '⬇ Export Excel' }}
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <div class="alert-banner error">{{ errorMessage }}</div>
+  }
+
+  <!-- FILTERS -->
+  <section class="surface-card section-gap no-print">
+    <div class="card-header">
+      <div>
+        <h2>Search &amp; Filters</h2>
+        <p>Filter by claim number, status, treatment date range, amount, policy, or clinic</p>
+      </div>
+    </div>
+
+    <form [formGroup]="filterForm" (ngSubmit)="loadClaims()">
+      <div class="filter-grid">
+        <div class="form-field">
+          <label for="claimNumber">Claim Number</label>
+          <input id="claimNumber" type="text" formControlName="claimNumber" placeholder="e.g. CLM-2026..." />
+        </div>
+
+        <div class="form-field">
+          <label for="status">Status</label>
+          <select id="status" formControlName="status">
+            <option value="">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Approved">Approved</option>
+            <option value="Partially Approved">Partially Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="More Information Required">More Information Required</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="fromDate">Treatment From</label>
+          <input id="fromDate" type="date" formControlName="fromDate" />
+        </div>
+
+        <div class="form-field">
+          <label for="toDate">Treatment To</label>
+          <input id="toDate" type="date" formControlName="toDate" />
+        </div>
+
+        <div class="form-field">
+          <label for="minAmount">Minimum Amount</label>
+          <input id="minAmount" type="number" formControlName="minAmount" />
+          @if (f.minAmount.touched && f.minAmount.hasError('min')) {
+            <small class="validation-error">Minimum amount cannot be negative.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="maxAmount">Maximum Amount</label>
+          <input id="maxAmount" type="number" formControlName="maxAmount" />
+          @if (f.maxAmount.touched && f.maxAmount.hasError('min')) {
+            <small class="validation-error">Maximum amount cannot be negative.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="policyNumber">Policy Number</label>
+          <input id="policyNumber" type="text" formControlName="policyNumber" placeholder="e.g. POL-4" />
+        </div>
+
+        <div class="form-field">
+          <label for="clinic">Clinic</label>
+          <input id="clinic" type="text" formControlName="clinic" placeholder="Clinic name" />
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+          Clear Filters
+        </button>
+        <button type="submit" class="btn btn-primary">
+          Search Claims
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SUMMARY STRIP -->
+  <section class="status-strip section-gap">
+    <div class="surface-card mini-kpi submitted">
+      <span>Submitted</span>
+      <strong class="tabular">{{ submittedCount }}</strong>
+    </div>
+    <div class="surface-card mini-kpi review">
+      <span>Under Review</span>
+      <strong class="tabular">{{ underReviewCount }}</strong>
+    </div>
+    <div class="surface-card mini-kpi approved">
+      <span>Approved</span>
+      <strong class="tabular">{{ approvedCount }}</strong>
+    </div>
+    <div class="surface-card mini-kpi partial">
+      <span>Partial</span>
+      <strong class="tabular">{{ partiallyApprovedCount }}</strong>
+    </div>
+    <div class="surface-card mini-kpi rejected">
+      <span>Rejected</span>
+      <strong class="tabular">{{ rejectedCount }}</strong>
+    </div>
+    <div class="surface-card mini-kpi avg">
+      <span>Avg Claimed</span>
+      <strong class="tabular">{{ averageClaimAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+    </div>
+  </section>
+
+  <!-- CLAIM HISTORY TABLE -->
+  <section class="surface-card section-gap">
+    <div class="card-header">
+      <div>
+        <h2>Claim History</h2>
+        <p class="tabular">{{ displayedClaims.length }} claim(s) matching filters</p>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="empty-state">Loading claims...</div>
+    } @else if (displayedClaims.length === 0) {
+      <div class="empty-state">No claims match the selected filters.</div>
+    } @else {
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Claim Number</th>
+              <th>Policy</th>
+              <th>Pet</th>
+              <th>Treatment Date</th>
+              <th>Clinic</th>
+              <th>Claimed</th>
+              <th>Approved</th>
+              <th>Status</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (claim of displayedClaims; track claim.claimNumber) {
+              <tr>
+                <td>
+                  <a class="claim-id-link" [routerLink]="['/claims', claim.claimNumber]">
+                    {{ claim.claimNumber }}
+                  </a>
+                </td>
+                <td>{{ claim.policyNumber }}</td>
+                <td>{{ claim.petName }}</td>
+                <td class="tabular">{{ claim.treatmentDate | date:'dd MMM yyyy' }}</td>
+                <td>{{ claim.clinic }}</td>
+                <td class="tabular">{{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                <td class="tabular">{{ claim.approvedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                <td>
+                  <span
+                    class="status-pill"
+                    [class.approved-status]="claim.status === 'Approved'"
+                    [class.submitted-status]="claim.status === 'Submitted'"
+                    [class.review-status]="claim.status === 'Under Review'"
+                    [class.rejected-status]="claim.status === 'Rejected'"
+                    [class.partial-status]="claim.status === 'Partially Approved'"
+                    [class.info-status]="claim.status === 'More Information Required'"
+                  >
+                    {{ claim.status }}
+                  </span>
+                </td>
+                <td class="no-print">
+                  <a class="btn btn-secondary btn-sm" [routerLink]="['/claims', claim.claimNumber]">
+                    View
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- MONTHLY + TOP 5 SPLIT -->
+  <div class="reports-split section-gap">
+    <section class="surface-card">
+      <div class="card-header">
+        <div>
+          <h2>Monthly Claims Breakdown</h2>
+          <p>Monthly claim volume, totals, and average</p>
+        </div>
+      </div>
+
+      @if (monthlyReports.length === 0) {
+        <div class="empty-state">No monthly report data available.</div>
+      } @else {
+        <div class="month-bars">
+          @for (report of monthlyReports; track report.year + '-' + report.month) {
+            <div class="month-bar-row">
+              <div class="month-bar-label">
+                <strong>{{ report.monthName }} {{ report.year }}</strong>
+                <span class="tabular">{{ report.claimCount }} claim(s)</span>
+              </div>
+              <div class="month-bar-track">
+                <div class="month-bar-fill" [style.width.%]="monthBarWidth(report.totalClaimedAmount)"></div>
+              </div>
+              <div class="month-bar-values tabular">
+                <strong>{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+                <small>Approved: {{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</small>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="data-table-wrap table-top-space">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Claims</th>
+                <th>Total Claimed</th>
+                <th>Total Approved</th>
+                <th>Average</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (report of monthlyReports; track report.year + '-' + report.month) {
+                <tr>
+                  <td>{{ report.monthName }} {{ report.year }}</td>
+                  <td class="tabular">{{ report.claimCount }}</td>
+                  <td class="tabular">{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                  <td class="tabular">{{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                  <td class="tabular">{{ report.averageClaimAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="surface-card">
+      <div class="card-header">
+        <div>
+          <h2>Highest-Value Claims</h2>
+          <p>Top 5 claims by claimed amount</p>
+        </div>
+      </div>
+
+      @if (highestValueClaims.length === 0) {
+        <div class="empty-state">No claim data available.</div>
+      } @else {
+        <div class="highest-list">
+          @for (claim of highestValueClaims; track claim.claimNumber; let idx = $index) {
+            <a class="highest-item" [routerLink]="['/claims', claim.claimNumber]">
+              <span class="rank-pill">{{ idx + 1 }}</span>
+              <div class="highest-meta">
+                <strong class="tabular">{{ claim.claimNumber }}</strong>
+                <small>{{ claim.petName }} · {{ claim.policyNumber }} · {{ claim.diagnosis }}</small>
+              </div>
+              <strong class="highest-val tabular">
+                {{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}
+              </strong>
+            </a>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+</div>

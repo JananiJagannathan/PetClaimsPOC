@@ -1,0 +1,477 @@
+<div class="page-shell">
+
+  <!-- HEADER -->
+  <header class="page-header-bar">
+    <div class="page-header-left">
+      <a routerLink="/dashboard" class="back-pill">← Back to Dashboard</a>
+      <h1 class="page-title">Submit Insurance Claim</h1>
+      <p class="page-subtitle">
+        Complete the guided steps to verify coverage, add treatment details, and submit your claim.
+      </p>
+    </div>
+  </header>
+
+  <!-- PROGRESS TRACKER -->
+  <section class="surface-card wizard-tracker">
+    <div class="wizard-steps">
+      <button
+        type="button"
+        class="wizard-step"
+        [class.active]="currentStep === 1"
+        [class.done]="currentStep > 1"
+        (click)="currentStep < 4 && goToStep(1)"
+      >
+        <span class="wizard-num">{{ currentStep > 1 ? '✓' : '1' }}</span>
+        <div>
+          <strong>Policy Check</strong>
+          <small>Verify eligibility</small>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="wizard-step"
+        [class.active]="currentStep === 2"
+        [class.done]="currentStep > 2"
+        [disabled]="!isPolicyEligible || currentStep === 4"
+        (click)="goToStep(2)"
+      >
+        <span class="wizard-num">{{ currentStep > 2 ? '✓' : '2' }}</span>
+        <div>
+          <strong>Treatment Info</strong>
+          <small>Clinic &amp; invoice</small>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="wizard-step"
+        [class.active]="currentStep === 3"
+        [class.done]="currentStep > 3"
+        [disabled]="!isPolicyEligible || currentStep === 4"
+        (click)="goToStep(3)"
+      >
+        <span class="wizard-num">{{ currentStep > 3 ? '✓' : '3' }}</span>
+        <div>
+          <strong>Review &amp; Confirm</strong>
+          <small>Preview payout</small>
+        </div>
+      </button>
+
+      <div
+        class="wizard-step"
+        [class.active]="currentStep === 4"
+        [class.done]="currentStep === 4"
+      >
+        <span class="wizard-num">{{ currentStep === 4 ? '✓' : '4' }}</span>
+        <div>
+          <strong>Submitted</strong>
+          <small>Track status</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="wizard-bar-track">
+      <div class="wizard-bar-fill" [style.width.%]="wizardProgressPercent"></div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="wizard-layout">
+
+    <!-- LEFT: STEP CONTENT -->
+    <section class="surface-card">
+      <form [formGroup]="claimForm" (ngSubmit)="submitClaim()">
+
+        <!-- =================================== -->
+        <!-- STEP 1: POLICY VERIFICATION -->
+        <!-- =================================== -->
+        @if (currentStep === 1) {
+          <div class="step-header">
+            <h2>Step 1 · Policy Verification &amp; Pet Details</h2>
+            <p>Enter your policy number to verify active coverage before filing a claim.</p>
+          </div>
+
+          <div class="policy-lookup-row">
+            <div class="form-field">
+              <label for="policyNumber">Policy Number *</label>
+              <input
+                id="policyNumber"
+                type="text"
+                formControlName="policyNumber"
+                placeholder="e.g. POL-4"
+              />
+              @if (f.policyNumber.touched && f.policyNumber.hasError('required')) {
+                <small class="validation-error">Policy number is required.</small>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary lookup-btn"
+              (click)="checkPolicy()"
+              [disabled]="checkingPolicy"
+            >
+              @if (checkingPolicy) {
+                Checking...
+              } @else {
+                Check Policy
+              }
+            </button>
+          </div>
+
+          @if (availablePolicies.length > 0) {
+            <div class="quick-policies">
+              <span>Quick select:</span>
+              @for (p of availablePolicies; track p.policyNumber) {
+                <button
+                  type="button"
+                  class="policy-chip"
+                  [class.selected]="f.policyNumber.value === p.policyNumber"
+                  (click)="selectPolicyNumber(p.policyNumber)"
+                >
+                  {{ p.policyNumber }} · {{ p.petName }} ({{ p.status }})
+                </button>
+              }
+            </div>
+          }
+
+          @if (policyError) {
+            <div class="alert-banner error">{{ policyError }}</div>
+          }
+
+          @if (policy && isPolicyEligible) {
+            <div class="eligibility-panel eligible">
+              <div class="eligibility-badge">✅ Policy Eligible for Claims</div>
+              <div class="policy-meta-grid">
+                <div><span>Pet Name</span><strong>{{ policy.petName }}</strong></div>
+                <div><span>Pet Type</span><strong>{{ policy.petType }}</strong></div>
+                <div><span>Breed</span><strong>{{ policy.breed }}</strong></div>
+                <div><span>Status</span><strong>{{ policy.status }}</strong></div>
+                <div><span>Coverage</span><strong>{{ policy.coverage }}</strong></div>
+                <div>
+                  <span>Policy Period</span>
+                  <strong>{{ policy.startDate | date:'dd MMM yyyy' }} – {{ policy.endDate | date:'dd MMM yyyy' }}</strong>
+                </div>
+                <div><span>Annual Limit</span><strong class="tabular">{{ policy.annualLimit | currency:'USD':'symbol':'1.0-0' }}</strong></div>
+                <div><span>Deductible</span><strong class="tabular">{{ policy.deductible | currency:'USD':'symbol':'1.0-0' }}</strong></div>
+                <div><span>Reimbursement</span><strong class="tabular">{{ policy.reimbursementPercentage }}%</strong></div>
+              </div>
+            </div>
+          }
+
+          @if (policy && !isPolicyEligible) {
+            <div class="eligibility-panel ineligible">
+              <div class="eligibility-badge danger">✕ Policy Not Eligible ({{ policy.status }})</div>
+              <div class="policy-meta-grid">
+                <div><span>Pet Name</span><strong>{{ policy.petName }}</strong></div>
+                <div><span>Pet Type</span><strong>{{ policy.petType }}</strong></div>
+                <div><span>Breed</span><strong>{{ policy.breed }}</strong></div>
+                <div><span>Coverage</span><strong>{{ policy.coverage }}</strong></div>
+                <div>
+                  <span>Policy Period</span>
+                  <strong>{{ policy.startDate | date:'dd MMM yyyy' }} – {{ policy.endDate | date:'dd MMM yyyy' }}</strong>
+                </div>
+              </div>
+              <p class="ineligible-note">Only active policies are eligible to submit new claims.</p>
+            </div>
+          }
+
+          <div class="step-actions">
+            <a routerLink="/dashboard" class="btn btn-secondary">Cancel</a>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="!isPolicyEligible"
+              (click)="nextFromPolicy()"
+            >
+              Next: Treatment Info →
+            </button>
+          </div>
+        }
+
+        <!-- =================================== -->
+        <!-- STEP 2: TREATMENT INFORMATION -->
+        <!-- =================================== -->
+        @if (currentStep === 2) {
+          <div class="step-header">
+            <h2>Step 2 · Treatment &amp; Invoice Information</h2>
+            <p>
+              Filing claim for <strong>{{ policy?.petName }}</strong> ({{ policy?.policyNumber }}).
+            </p>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label for="petName">Pet Name</label>
+              <input id="petName" type="text" formControlName="petName" />
+              <small class="field-hint">Auto-loaded from verified policy</small>
+            </div>
+
+            <div class="form-field">
+              <label for="treatmentDate">Treatment Date *</label>
+              <input id="treatmentDate" type="date" formControlName="treatmentDate" />
+              @if (f.treatmentDate.touched && f.treatmentDate.hasError('required')) {
+                <small class="validation-error">Treatment date is required.</small>
+              }
+              @if (f.treatmentDate.touched && isTreatmentDateOutsidePolicy()) {
+                <small class="validation-error">
+                  Date must fall between {{ policy?.startDate | date:'dd MMM yyyy' }} and {{ policy?.endDate | date:'dd MMM yyyy' }}.
+                </small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="clinic">Veterinary Clinic *</label>
+              <input id="clinic" type="text" formControlName="clinic" placeholder="e.g. ABC Pet Clinic" />
+              @if (f.clinic.touched && f.clinic.hasError('required')) {
+                <small class="validation-error">Clinic is required.</small>
+              }
+              @if (f.clinic.touched && f.clinic.hasError('minlength')) {
+                <small class="validation-error">Clinic must contain at least 2 characters.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="diagnosis">Diagnosis *</label>
+              <input id="diagnosis" type="text" formControlName="diagnosis" placeholder="e.g. Ear Infection" />
+              @if (f.diagnosis.touched && f.diagnosis.hasError('required')) {
+                <small class="validation-error">Diagnosis is required.</small>
+              }
+              @if (f.diagnosis.touched && f.diagnosis.hasError('minlength')) {
+                <small class="validation-error">Diagnosis must contain at least 2 characters.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="claimedAmount">Claimed Amount (USD) *</label>
+              <input id="claimedAmount" type="number" min="0.01" step="0.01" formControlName="claimedAmount" />
+              @if (f.claimedAmount.touched && f.claimedAmount.hasError('required')) {
+                <small class="validation-error">Claimed amount is required.</small>
+              }
+              @if (f.claimedAmount.touched && f.claimedAmount.hasError('min')) {
+                <small class="validation-error">Claimed amount must be greater than zero.</small>
+              }
+              @if (policy && f.claimedAmount.touched && enteredClaimAmount > 0 && enteredClaimAmount <= policy.deductible) {
+                <small class="validation-error">
+                  Must exceed the policy deductible of {{ policy.deductible | currency:'USD':'symbol':'1.0-0' }}.
+                </small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="invoiceNumber">Invoice Number *</label>
+              <input id="invoiceNumber" type="text" formControlName="invoiceNumber" placeholder="Unique invoice #" />
+              @if (f.invoiceNumber.touched && f.invoiceNumber.hasError('required')) {
+                <small class="validation-error">Invoice number is required.</small>
+              }
+            </div>
+          </div>
+
+          <div class="form-field spaced-field">
+            <label for="documentName">Supporting Document Name</label>
+            <input id="documentName" type="text" formControlName="documentName" placeholder="Optional, e.g. vet-invoice.pdf" />
+          </div>
+
+          <div class="form-field spaced-field">
+            <label for="treatmentDescription">Treatment Description *</label>
+            <textarea
+              id="treatmentDescription"
+              rows="4"
+              formControlName="treatmentDescription"
+              placeholder="Describe the consultation, procedures, and medications"
+            ></textarea>
+            @if (f.treatmentDescription.touched && f.treatmentDescription.hasError('required')) {
+              <small class="validation-error">Treatment description is required.</small>
+            }
+            @if (f.treatmentDescription.touched && f.treatmentDescription.hasError('minlength')) {
+              <small class="validation-error">Treatment description must contain at least 3 characters.</small>
+            }
+          </div>
+
+          @if (submitError) {
+            <div class="alert-banner error">{{ submitError }}</div>
+          }
+
+          <div class="step-actions">
+            <button type="button" class="btn btn-secondary" (click)="goToStep(1)">
+              ← Back
+            </button>
+            <button type="button" class="btn btn-primary" (click)="nextFromTreatment()">
+              Next: Review &amp; Confirm →
+            </button>
+          </div>
+        }
+
+        <!-- =================================== -->
+        <!-- STEP 3: REVIEW & CONFIRM -->
+        <!-- =================================== -->
+        @if (currentStep === 3) {
+          <div class="step-header">
+            <h2>Step 3 · Review &amp; Confirm Claim</h2>
+            <p>Double-check your claim details and estimated payout before submitting.</p>
+          </div>
+
+          <div class="review-blocks">
+            <div class="review-box">
+              <h3>Policy &amp; Pet</h3>
+              <dl class="review-kv">
+                <div><dt>Policy Number</dt><dd>{{ policy?.policyNumber }}</dd></div>
+                <div><dt>Pet</dt><dd>{{ policy?.petName }} ({{ policy?.petType }} · {{ policy?.breed }})</dd></div>
+                <div><dt>Coverage</dt><dd>{{ policy?.coverage }}</dd></div>
+              </dl>
+            </div>
+
+            <div class="review-box">
+              <h3>Treatment Details</h3>
+              <dl class="review-kv">
+                <div><dt>Treatment Date</dt><dd>{{ f.treatmentDate.value | date:'dd MMM yyyy' }}</dd></div>
+                <div><dt>Clinic</dt><dd>{{ f.clinic.value }}</dd></div>
+                <div><dt>Diagnosis</dt><dd>{{ f.diagnosis.value }}</dd></div>
+                <div><dt>Invoice #</dt><dd>{{ f.invoiceNumber.value }}</dd></div>
+                @if (f.documentName.value) {
+                  <div><dt>Document</dt><dd>{{ f.documentName.value }}</dd></div>
+                }
+              </dl>
+            </div>
+          </div>
+
+          <div class="review-box spaced-field">
+            <h3>Treatment Description</h3>
+            <p class="review-desc">{{ f.treatmentDescription.value }}</p>
+          </div>
+
+          @if (submitError) {
+            <div class="alert-banner error">{{ submitError }}</div>
+          }
+
+          <div class="step-actions">
+            <button type="button" class="btn btn-secondary" (click)="goToStep(2)" [disabled]="submitting">
+              ← Edit Treatment
+            </button>
+            <button type="submit" class="btn btn-success" [disabled]="submitting">
+              @if (submitting) {
+                Submitting Claim...
+              } @else {
+                ✓ Confirm &amp; Submit Claim
+              }
+            </button>
+          </div>
+        }
+
+        <!-- =================================== -->
+        <!-- STEP 4: SUCCESS CONFIRMATION -->
+        <!-- =================================== -->
+        @if (currentStep === 4 && successClaim) {
+          <div class="success-hero">
+            <div class="success-pulse">✓</div>
+            <h2>Claim Submitted Successfully!</h2>
+            <p>Your claim is now registered and queued for adjuster review.</p>
+
+            <div class="claim-number-pill tabular">
+              <span>Claim Number</span>
+              <strong>{{ successClaim.claimNumber }}</strong>
+            </div>
+          </div>
+
+          <!-- CLAIM TIMELINE -->
+          <div class="claim-stepper">
+            <div class="step-node done">
+              <div class="step-circle">✓</div>
+              <div class="step-meta">
+                <strong>Claim Submitted</strong>
+                <span>Received today</span>
+              </div>
+            </div>
+
+            <div class="step-node active">
+              <div class="step-circle">⏳</div>
+              <div class="step-meta">
+                <strong>Under Review</strong>
+                <span>Next workflow stage</span>
+              </div>
+            </div>
+
+            <div class="step-node">
+              <div class="step-circle">○</div>
+              <div class="step-meta">
+                <strong>Final Decision</strong>
+                <span>Approval &amp; payout</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-actions centered-actions">
+            <a routerLink="/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+            <button type="button" class="btn btn-secondary" (click)="startNewClaim()">
+              + Submit Another Claim
+            </button>
+            <a [routerLink]="['/claims', successClaim.claimNumber]" class="btn btn-primary">
+              View Claim Details →
+            </a>
+          </div>
+        }
+
+      </form>
+    </section>
+
+    <!-- RIGHT: LIVE CLAIM SUMMARY CARD -->
+    <aside class="surface-card preview-sidebar">
+      <div class="preview-header">
+        <span>Live Claim Preview</span>
+        <span class="status-pill submitted-status">
+          {{ successClaim ? successClaim.status : 'Draft' }}
+        </span>
+      </div>
+
+      <dl class="preview-list">
+        <div>
+          <dt>Policy</dt>
+          <dd>{{ policy?.policyNumber || f.policyNumber.value || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Pet</dt>
+          <dd>{{ policy?.petName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Treatment Date</dt>
+          <dd>{{ f.treatmentDate.value ? (f.treatmentDate.value | date:'dd MMM yyyy') : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Clinic</dt>
+          <dd>{{ f.clinic.value || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Diagnosis</dt>
+          <dd>{{ f.diagnosis.value || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Invoice #</dt>
+          <dd>{{ f.invoiceNumber.value || '—' }}</dd>
+        </div>
+      </dl>
+
+      <div class="preview-divider"></div>
+
+      <dl class="preview-list tabular">
+        <div>
+          <dt>Claim Amount</dt>
+          <dd>{{ enteredClaimAmount | currency:'USD':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Deductible</dt>
+          <dd>− {{ (policy?.deductible ?? 0) | currency:'USD':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Estimated Eligible</dt>
+          <dd>{{ estimatedEligibleAmount | currency:'USD':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div class="payout-highlight">
+          <dt>Est. Max Payout ({{ policy?.reimbursementPercentage ?? 0 }}%)</dt>
+          <dd>{{ estimatedMaxPayout | currency:'USD':'symbol':'1.0-0' }}</dd>
+        </div>
+      </dl>
+    </aside>
+
+  </div>
+</div>

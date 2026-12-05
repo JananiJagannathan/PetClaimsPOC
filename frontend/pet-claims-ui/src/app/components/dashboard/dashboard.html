@@ -1,0 +1,496 @@
+<div class="page-shell">
+
+  <!-- HEADER -->
+  <header class="page-header-bar no-print">
+    <div class="page-header-left">
+      <h1 class="page-title">Claims Overview</h1>
+      <p class="page-subtitle">
+        Monitor claim volumes, payout analytics, and manage incoming pet insurance claims.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="refreshDashboard()"
+        [disabled]="loading"
+      >
+        @if (loading) {
+          Refreshing...
+        } @else {
+          ↻ Refresh
+        }
+      </button>
+
+      <a routerLink="/submit-claim" class="btn btn-primary">
+        + Submit New Claim
+      </a>
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <div class="alert-banner error">{{ errorMessage }}</div>
+  }
+
+  <!-- KPI METRICS -->
+  @if (dashboard) {
+    <section class="kpi-grid">
+      <div class="surface-card kpi-card kpi-total">
+        <div class="kpi-top">
+          <span>Total Claims</span>
+          <span class="kpi-dot total"></span>
+        </div>
+        <strong class="tabular">{{ totalClaimsCount }}</strong>
+        <small>{{ approvalRate }}% approval rate</small>
+      </div>
+
+      <div class="surface-card kpi-card kpi-submitted">
+        <div class="kpi-top">
+          <span>Submitted</span>
+          <span class="kpi-dot submitted"></span>
+        </div>
+        <strong class="tabular">{{ dashboard.submittedCount }}</strong>
+        <small>Awaiting triage</small>
+      </div>
+
+      <div class="surface-card kpi-card kpi-review">
+        <div class="kpi-top">
+          <span>Under Review</span>
+          <span class="kpi-dot review"></span>
+        </div>
+        <strong class="tabular">{{ dashboard.underReviewCount }}</strong>
+        <small>In assessment</small>
+      </div>
+
+      <div class="surface-card kpi-card kpi-approved">
+        <div class="kpi-top">
+          <span>Approved</span>
+          <span class="kpi-dot approved"></span>
+        </div>
+        <strong class="tabular">{{ dashboard.approvedCount }}</strong>
+        <small>+{{ dashboard.partiallyApprovedCount }} partial</small>
+      </div>
+
+      <div class="surface-card kpi-card kpi-rejected">
+        <div class="kpi-top">
+          <span>Rejected</span>
+          <span class="kpi-dot rejected"></span>
+        </div>
+        <strong class="tabular">{{ dashboard.rejectedCount }}</strong>
+        <small>Closed / denied</small>
+      </div>
+    </section>
+
+    <!-- FINANCIAL SUMMARY -->
+    <section class="finance-grid">
+      <div class="surface-card finance-card">
+        <div>
+          <span class="finance-label">Total Claimed Value</span>
+          <strong class="finance-value tabular">
+            {{ dashboard.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}
+          </strong>
+        </div>
+        <span class="finance-chip">All Submissions</span>
+      </div>
+
+      <div class="surface-card finance-card">
+        <div class="finance-main">
+          <div class="finance-row">
+            <div>
+              <span class="finance-label">Total Approved Payout</span>
+              <strong class="finance-value approved tabular">
+                {{ dashboard.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}
+              </strong>
+            </div>
+            <span class="finance-chip success tabular">{{ payoutRatio }}% payout ratio</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" [style.width.%]="payoutRatio"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS CHARTS -->
+    <section class="charts-grid no-print">
+      <!-- STATUS DONUT CHART -->
+      <div class="surface-card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Claims by Status</h2>
+            <p>Live distribution across workflow stages</p>
+          </div>
+        </div>
+
+        @if (statusSegments.length === 0) {
+          <div class="empty-state">No claim statistics to chart yet.</div>
+        } @else {
+          <div class="donut-layout">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 160 160" class="donut-svg" role="img" aria-label="Claims by status chart">
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="58"
+                  fill="none"
+                  stroke="var(--bg-muted)"
+                  stroke-width="20"
+                />
+                @for (seg of statusSegments; track seg.label) {
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="58"
+                    fill="none"
+                    [attr.stroke]="seg.color"
+                    [attr.stroke-width]="hoveredSegment === seg.label ? 24 : 20"
+                    [attr.stroke-dasharray]="seg.dashArray"
+                    [attr.stroke-dashoffset]="seg.dashOffset"
+                    transform="rotate(-90 80 80)"
+                    class="donut-slice"
+                    (mouseenter)="hoveredSegment = seg.label"
+                    (mouseleave)="hoveredSegment = null"
+                  />
+                }
+              </svg>
+              <div class="donut-center">
+                <strong class="tabular">{{ totalClaimsCount }}</strong>
+                <span>Claims</span>
+              </div>
+            </div>
+
+            <div class="donut-legend">
+              @for (seg of statusSegments; track seg.label) {
+                <div
+                  class="legend-item"
+                  [class.active]="hoveredSegment === seg.label"
+                  (mouseenter)="hoveredSegment = seg.label"
+                  (mouseleave)="hoveredSegment = null"
+                >
+                  <span class="legend-left">
+                    <span class="legend-swatch" [style.background]="seg.color"></span>
+                    <span>{{ seg.label }}</span>
+                  </span>
+                  <span class="legend-right tabular">
+                    <strong>{{ seg.count }}</strong>
+                    <small>{{ seg.percent }}%</small>
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- MONTHLY CLAIMED VS APPROVED BAR CHART -->
+      <div class="surface-card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Monthly Claimed vs Approved</h2>
+            <p>Recent billing months comparison</p>
+          </div>
+          <div class="bar-legend">
+            <span><i class="swatch-claimed"></i>Claimed</span>
+            <span><i class="swatch-approved"></i>Approved</span>
+          </div>
+        </div>
+
+        @if (monthlyReports.length === 0) {
+          <div class="empty-state">No monthly trends available yet.</div>
+        } @else {
+          <div class="bar-chart">
+            @for (m of monthlyReports; track m.year + '-' + m.month) {
+              <div class="bar-group">
+                <div class="bar-amounts tabular">
+                  {{ m.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}
+                </div>
+                <div class="bar-pair">
+                  <div
+                    class="bar bar-claimed"
+                    [style.height.%]="barHeightPercent(m.totalClaimedAmount)"
+                    [title]="'Claimed: $' + m.totalClaimedAmount"
+                  ></div>
+                  <div
+                    class="bar bar-approved"
+                    [style.height.%]="barHeightPercent(m.totalApprovedAmount)"
+                    [title]="'Approved: $' + m.totalApprovedAmount"
+                  ></div>
+                </div>
+                <div class="bar-label">
+                  <strong>{{ m.monthName.slice(0, 3) }}</strong>
+                  <small>{{ m.claimCount }} claim{{ m.claimCount === 1 ? '' : 's' }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- CLAIMS TABLE -->
+  <section class="surface-card">
+    <div class="card-header">
+      <div>
+        <h2>Recent Claims</h2>
+        <p>Click any claim for a quick preview or open the full review workspace</p>
+      </div>
+      <div class="header-actions no-print">
+        <a routerLink="/reports" class="btn btn-secondary btn-sm">Reports</a>
+        <a routerLink="/import-export" class="btn btn-secondary btn-sm">Excel Import / Export</a>
+      </div>
+    </div>
+
+    <!-- SEARCH & FILTER CHIPS -->
+    <div class="table-toolbar no-print">
+      <div class="search-box">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          placeholder="Search claim #, policy #, pet, clinic, or diagnosis..."
+        />
+      </div>
+
+      <div class="status-chips">
+        @for (status of statusFilters; track status) {
+          <button
+            type="button"
+            class="chip-btn"
+            [class.active]="selectedStatus === status"
+            (click)="selectedStatus = status"
+          >
+            {{ status }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="empty-state">Loading claims...</div>
+    } @else if (filteredClaims.length === 0) {
+      <div class="empty-state">
+        No claims match your current filter.
+      </div>
+    } @else {
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Claim #</th>
+              <th>Policy &amp; Pet</th>
+              <th>Diagnosis / Clinic</th>
+              <th>Treatment Date</th>
+              <th>Claimed</th>
+              <th>Approved</th>
+              <th>Status</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (claim of filteredClaims; track claim.claimNumber) {
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="claim-link-btn tabular"
+                    (click)="openClaimModal(claim)"
+                  >
+                    {{ claim.claimNumber }}
+                  </button>
+                </td>
+                <td>
+                  <div class="cell-stack">
+                    <strong>{{ claim.petName }}</strong>
+                    <small>{{ claim.policyNumber }} · {{ claim.breed || claim.petType }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="cell-stack">
+                    <strong>{{ claim.diagnosis }}</strong>
+                    <small>{{ claim.clinic }}</small>
+                  </div>
+                </td>
+                <td class="tabular">{{ claim.treatmentDate | date:'dd MMM yyyy' }}</td>
+                <td class="tabular">
+                  <strong>{{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+                </td>
+                <td class="tabular">
+                  {{ claim.approvedAmount | currency:'USD':'symbol':'1.0-0' }}
+                </td>
+                <td>
+                  <span
+                    class="status-pill"
+                    [class.approved-status]="claim.status === 'Approved'"
+                    [class.submitted-status]="claim.status === 'Submitted'"
+                    [class.review-status]="claim.status === 'Under Review'"
+                    [class.rejected-status]="claim.status === 'Rejected'"
+                    [class.partial-status]="claim.status === 'Partially Approved'"
+                    [class.info-status]="claim.status === 'More Information Required'"
+                  >
+                    {{ claim.status }}
+                  </span>
+                </td>
+                <td class="no-print">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="openClaimModal(claim)"
+                    >
+                      Quick View
+                    </button>
+                    <a
+                      class="btn btn-primary btn-sm"
+                      [routerLink]="['/claims', claim.claimNumber]"
+                    >
+                      {{ isFinalised(claim.status) ? 'View' : 'Review' }}
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- CLAIM DETAILS MODAL -->
+@if (selectedClaim) {
+  <div class="modal-backdrop" (click)="closeClaimModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Claim Details</span>
+          <h2 class="tabular">{{ selectedClaim.claimNumber }}</h2>
+        </div>
+
+        <div class="modal-header-right">
+          <span
+            class="status-pill"
+            [class.approved-status]="selectedClaim.status === 'Approved'"
+            [class.submitted-status]="selectedClaim.status === 'Submitted'"
+            [class.review-status]="selectedClaim.status === 'Under Review'"
+            [class.rejected-status]="selectedClaim.status === 'Rejected'"
+            [class.partial-status]="selectedClaim.status === 'Partially Approved'"
+            [class.info-status]="selectedClaim.status === 'More Information Required'"
+          >
+            {{ selectedClaim.status }}
+          </span>
+          <button type="button" class="close-btn" (click)="closeClaimModal()" aria-label="Close">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- CLAIM TIMELINE -->
+      <div class="claim-stepper">
+        <div class="step-node done">
+          <div class="step-circle">✓</div>
+          <div class="step-meta">
+            <strong>Claim Submitted</strong>
+            <span>{{ selectedClaim.createdDate | date:'dd MMM yyyy' }}</span>
+          </div>
+        </div>
+
+        <div
+          class="step-node"
+          [class.done]="selectedClaim.status === 'Under Review' || isFinalised(selectedClaim.status)"
+          [class.active]="selectedClaim.status === 'More Information Required'"
+        >
+          <div class="step-circle">
+            {{ selectedClaim.status === 'Under Review' || isFinalised(selectedClaim.status) ? '✓' : '⏳' }}
+          </div>
+          <div class="step-meta">
+            <strong>Under Review</strong>
+            <span>
+              {{ selectedClaim.status === 'More Information Required' ? 'More info requested' : 'Adjuster assessment' }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          class="step-node"
+          [class.done]="selectedClaim.status === 'Approved' || selectedClaim.status === 'Partially Approved'"
+          [class.rejected]="selectedClaim.status === 'Rejected'"
+        >
+          <div class="step-circle">
+            {{ selectedClaim.status === 'Rejected' ? '✕' : isFinalised(selectedClaim.status) ? '✓' : '○' }}
+          </div>
+          <div class="step-meta">
+            <strong>{{ isFinalised(selectedClaim.status) ? selectedClaim.status : 'Final Decision' }}</strong>
+            <span>
+              {{ isFinalised(selectedClaim.status) ? 'Completed' : 'Pending outcome' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAILS GRID -->
+      <div class="modal-grid">
+        <div class="modal-box">
+          <h3>Policy &amp; Pet</h3>
+          <dl class="kv-list">
+            <div><dt>Policy #</dt><dd>{{ selectedClaim.policyNumber }}</dd></div>
+            <div><dt>Pet</dt><dd>{{ selectedClaim.petName }} ({{ selectedClaim.petType }} · {{ selectedClaim.breed }})</dd></div>
+            <div><dt>Coverage</dt><dd>{{ selectedClaim.coverage }}</dd></div>
+            <div><dt>Reimbursement</dt><dd>{{ selectedClaim.reimbursementPercentage }}% after ${{ selectedClaim.deductible }} deductible</dd></div>
+          </dl>
+        </div>
+
+        <div class="modal-box">
+          <h3>Treatment &amp; Payout</h3>
+          <dl class="kv-list">
+            <div><dt>Clinic</dt><dd>{{ selectedClaim.clinic }}</dd></div>
+            <div><dt>Diagnosis</dt><dd>{{ selectedClaim.diagnosis }}</dd></div>
+            <div><dt>Treatment Date</dt><dd>{{ selectedClaim.treatmentDate | date:'dd MMM yyyy' }}</dd></div>
+            <div><dt>Invoice #</dt><dd>{{ selectedClaim.invoiceNumber }}</dd></div>
+            <div><dt>Claimed</dt><dd class="tabular">{{ selectedClaim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}</dd></div>
+            <div><dt>Approved</dt><dd class="tabular">{{ selectedClaim.approvedAmount | currency:'USD':'symbol':'1.0-0' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="modal-box">
+        <h3>Treatment Description</h3>
+        <p class="desc-text">{{ selectedClaim.treatmentDescription }}</p>
+      </div>
+
+      <div class="modal-box">
+        <h3>Decision History</h3>
+        @if (loadingModalDetails) {
+          <p class="desc-text">Loading decision history...</p>
+        } @else if (!selectedClaim.decisionHistory || selectedClaim.decisionHistory.length === 0) {
+          <p class="desc-text">No review decisions recorded yet.</p>
+        } @else {
+          <div class="history-list">
+            @for (d of selectedClaim.decisionHistory; track d.decisionDate) {
+              <div class="history-item">
+                <div>
+                  <strong>{{ d.decision }}</strong>
+                  <span>{{ d.reason }}</span>
+                </div>
+                <small class="tabular">{{ d.decisionDate | date:'dd MMM yyyy, h:mm a' }}</small>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" (click)="printModal()">
+          🖨 Print Claim
+        </button>
+        <a
+          class="btn btn-primary"
+          [routerLink]="['/claims', selectedClaim.claimNumber]"
+          (click)="closeClaimModal()"
+        >
+          Open Full Review →
+        </a>
+      </div>
+    </div>
+  </div>
+}

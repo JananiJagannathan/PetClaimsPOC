@@ -1,0 +1,52 @@
+<nav class="topbar no-print">
+  <div class="topbar-inner">
+    <a routerLink="/dashboard" class="brand">
+      <span class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <circle cx="9.5" cy="10.5" r="1"/>
+          <circle cx="14.5" cy="10.5" r="1"/>
+          <path d="M10 14.5c.6.8 3.4.8 4 0"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <strong>PawSure</strong>
+        <span>Pet Claims Portal</span>
+      </div>
+    </a>
+
+    <div class="nav-links">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">
+        Dashboard
+      </a>
+      <a routerLink="/submit-claim" routerLinkActive="active" class="nav-link">
+        Submit Claim
+      </a>
+      <a routerLink="/reports" routerLinkActive="active" class="nav-link">
+        History &amp; Reports
+      </a>
+      <a routerLink="/import-export" routerLinkActive="active" class="nav-link">
+        Import &amp; Export
+      </a>
+    </div>
+
+    <div class="topbar-right">
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+      >
+        @if (isDark) {
+          <span>☀ Light</span>
+        } @else {
+          <span>🌙 Dark</span>
+        }
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="app-main">
+  <router-outlet></router-outlet>
+</main>

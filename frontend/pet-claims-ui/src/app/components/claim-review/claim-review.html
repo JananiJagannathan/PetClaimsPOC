@@ -1,0 +1,352 @@
+<div class="page-shell">
+
+  <!-- HEADER -->
+  <header class="page-header-bar">
+    <div class="page-header-left">
+      <a routerLink="/dashboard" class="back-pill no-print">← Back to Dashboard</a>
+      <h1 class="page-title">Claim Review &amp; Timeline</h1>
+      <p class="page-subtitle">
+        Inspect treatment records, policy limits, reimbursement math, and decision history.
+      </p>
+    </div>
+
+    @if (!loading && claim) {
+      <div class="header-actions no-print">
+        <button type="button" class="btn btn-secondary" (click)="printClaim()">
+          🖨 Print / PDF
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (loading) {
+    <div class="surface-card empty-state">Loading claim details...</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert-banner error">{{ errorMessage }}</div>
+  }
+
+  @if (successMessage) {
+    <div class="alert-banner success">{{ successMessage }}</div>
+  }
+
+  @if (!loading && claim) {
+
+    <!-- CLAIM HERO & TRACKER -->
+    <section class="surface-card hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">Claim Number</span>
+          <h2 class="tabular">{{ claim.claimNumber }}</h2>
+        </div>
+
+        <span
+          class="status-pill"
+          [class.submitted-status]="claim.status === 'Submitted'"
+          [class.review-status]="claim.status === 'Under Review'"
+          [class.approved-status]="claim.status === 'Approved'"
+          [class.partial-status]="claim.status === 'Partially Approved'"
+          [class.rejected-status]="claim.status === 'Rejected'"
+          [class.info-status]="claim.status === 'More Information Required'"
+        >
+          {{ claim.status }}
+        </span>
+      </div>
+
+      <div class="claim-stepper">
+        <div class="step-node done">
+          <div class="step-circle">✓</div>
+          <div class="step-meta">
+            <strong>Claim Submitted</strong>
+            <span class="tabular">{{ claim.createdDate | date:'dd MMM yyyy' }}</span>
+          </div>
+        </div>
+
+        <div
+          class="step-node"
+          [class.done]="isUnderReview() || isFinalised()"
+          [class.active]="isMoreInformationRequired()"
+        >
+          <div class="step-circle">{{ isUnderReview() || isFinalised() ? '✓' : '⏳' }}</div>
+          <div class="step-meta">
+            <strong>Under Review</strong>
+            <span>{{ isMoreInformationRequired() ? 'More info requested' : 'Adjuster review' }}</span>
+          </div>
+        </div>
+
+        <div
+          class="step-node"
+          [class.done]="claim.status === 'Approved' || claim.status === 'Partially Approved'"
+          [class.rejected]="claim.status === 'Rejected'"
+        >
+          <div class="step-circle">
+            {{ claim.status === 'Rejected' ? '✕' : isFinalised() ? '✓' : '○' }}
+          </div>
+          <div class="step-meta">
+            <strong>{{ isFinalised() ? claim.status : 'Final Decision' }}</strong>
+            <span>{{ isFinalised() ? 'Claim closed' : 'Pending outcome' }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TWO-COLUMN INFO -->
+    <div class="detail-grid">
+      <section class="surface-card">
+        <div class="card-header">
+          <div>
+            <h2>Claim Information</h2>
+            <p>Treatment and invoice details</p>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item"><span>Policy Number</span><strong>{{ claim.policyNumber }}</strong></div>
+          <div class="info-item"><span>Pet Name</span><strong>{{ claim.petName }}</strong></div>
+          <div class="info-item"><span>Pet Type</span><strong>{{ claim.petType }}</strong></div>
+          <div class="info-item"><span>Breed</span><strong>{{ claim.breed }}</strong></div>
+          <div class="info-item"><span>Treatment Date</span><strong class="tabular">{{ claim.treatmentDate | date:'dd MMM yyyy' }}</strong></div>
+          <div class="info-item"><span>Clinic</span><strong>{{ claim.clinic }}</strong></div>
+          <div class="info-item"><span>Diagnosis</span><strong>{{ claim.diagnosis }}</strong></div>
+          <div class="info-item"><span>Invoice Number</span><strong>{{ claim.invoiceNumber }}</strong></div>
+        </div>
+
+        <div class="description-box">
+          <span>Treatment Description</span>
+          <p>{{ claim.treatmentDescription }}</p>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <div class="card-header">
+          <div>
+            <h2>Policy &amp; Coverage</h2>
+            <p>Policy limits and remaining annual benefit</p>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item"><span>Policy Start</span><strong class="tabular">{{ claim.policyStartDate | date:'dd MMM yyyy' }}</strong></div>
+          <div class="info-item"><span>Policy End</span><strong class="tabular">{{ claim.policyEndDate | date:'dd MMM yyyy' }}</strong></div>
+          <div class="info-item"><span>Coverage</span><strong>{{ claim.coverage }}</strong></div>
+          <div class="info-item"><span>Reimbursement</span><strong class="tabular">{{ claim.reimbursementPercentage }}%</strong></div>
+          <div class="info-item"><span>Annual Limit</span><strong class="tabular">{{ claim.annualLimit | currency:'USD':'symbol':'1.0-0' }}</strong></div>
+          <div class="info-item"><span>Remaining Limit</span><strong class="tabular">{{ claim.remainingAnnualLimit | currency:'USD':'symbol':'1.0-0' }}</strong></div>
+        </div>
+
+        <div class="limit-bar-box">
+          <div class="limit-bar-head">
+            <span>Remaining Annual Benefit</span>
+            <strong class="tabular">{{ remainingLimitPercent }}%</strong>
+          </div>
+          <div class="limit-track">
+            <div class="limit-fill" [style.width.%]="remainingLimitPercent"></div>
+          </div>
+        </div>
+
+        @if (claim.remainingAnnualLimit <= 0) {
+          <div class="alert-banner error limit-warning">
+            <strong>⚠ Annual policy limit exhausted.</strong> No further claims can be approved until renewal.
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- CALCULATION -->
+    <section class="surface-card section-gap">
+      <div class="card-header">
+        <div>
+          <h2>Claim Calculation</h2>
+          <p>Automated deductible and reimbursement breakdown</p>
+        </div>
+      </div>
+
+      <div class="calc-equation">
+        <div class="calc-tile">
+          <span>Claimed Amount</span>
+          <strong class="tabular">{{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div class="calc-op">−</div>
+        <div class="calc-tile">
+          <span>Deductible</span>
+          <strong class="tabular">{{ claim.deductible | currency:'USD':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div class="calc-op">=</div>
+        <div class="calc-tile highlight">
+          <span>Eligible Amount</span>
+          <strong class="tabular">{{ claim.eligibleAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+        </div>
+      </div>
+
+      <div class="reimbursement-row">
+        <div>
+          <span>Reimbursement %</span>
+          <strong class="tabular">{{ claim.reimbursementPercentage }}%</strong>
+        </div>
+        <div>
+          <span>Calculated Reimbursement</span>
+          <strong class="tabular">{{ calculatedReimbursement | currency:'USD':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div>
+          <span>Approved Amount</span>
+          <strong class="approved-val tabular">{{ claim.approvedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIONS -->
+    <section class="surface-card section-gap no-print">
+      <div class="card-header">
+        <div>
+          <h2>Review Actions</h2>
+          <p>Transition the claim through the approval workflow</p>
+        </div>
+      </div>
+
+      @if (isSubmitted()) {
+        <div class="workflow-bar">
+          <p>This claim is submitted and ready for adjuster review.</p>
+          <button type="button" class="btn btn-primary" (click)="startReview()" [disabled]="processing">
+            {{ processing ? 'Processing...' : 'Start Review' }}
+          </button>
+        </div>
+      }
+
+      @if (isMoreInformationRequired()) {
+        <div class="workflow-bar">
+          <p>Additional information was requested. Return to review once documentation is available.</p>
+          <button type="button" class="btn btn-primary" (click)="startReview()" [disabled]="processing">
+            Return to Review
+          </button>
+        </div>
+      }
+
+      @if (isUnderReview()) {
+        <div class="action-buttons">
+          <button
+            type="button"
+            class="btn btn-success"
+            (click)="showApprove()"
+            [disabled]="claim.remainingAnnualLimit <= 0"
+          >
+            Approve
+          </button>
+          <button
+            type="button"
+            class="btn btn-violet"
+            (click)="showPartialApproval()"
+            [disabled]="claim.remainingAnnualLimit <= 0"
+          >
+            Partially Approve
+          </button>
+          <button type="button" class="btn btn-danger" (click)="showReject()">
+            Reject
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showMoreInformation()">
+            Request More Info
+          </button>
+        </div>
+      }
+
+      @if (isFinalised()) {
+        <div class="alert-banner success">
+          ✓ Claim finalised ({{ claim.status }}). No further actions can be taken.
+        </div>
+      }
+
+      @if (actionType) {
+        <div class="decision-panel">
+          <h3>
+            @if (actionType === 'approve') { Approve Claim }
+            @if (actionType === 'partial') { Partially Approve Claim }
+            @if (actionType === 'reject') { Reject Claim }
+            @if (actionType === 'more-info') { Request Additional Information }
+          </h3>
+
+          <form [formGroup]="decisionForm">
+            @if (actionType === 'partial') {
+              <div class="form-field spaced-field">
+                <label for="approvedAmount">Approved Amount *</label>
+                <input id="approvedAmount" type="number" min="0.01" step="0.01" formControlName="approvedAmount" />
+                @if (f.approvedAmount.touched && f.approvedAmount.invalid) {
+                  <small class="validation-error">Enter an amount greater than zero.</small>
+                }
+              </div>
+            }
+
+            <div class="form-field spaced-field">
+              <label for="reason">Reason *</label>
+              <textarea id="reason" rows="3" formControlName="reason" placeholder="Enter decision notes or reason"></textarea>
+              @if (f.reason.touched && f.reason.invalid) {
+                <small class="validation-error">A reason is required.</small>
+              }
+            </div>
+
+            <div class="decision-actions">
+              <button type="button" class="btn btn-secondary" (click)="cancelAction()">Cancel</button>
+
+              @if (actionType === 'approve') {
+                <button type="button" class="btn btn-success" (click)="confirmApprove()" [disabled]="processing">
+                  Confirm Approval
+                </button>
+              }
+              @if (actionType === 'partial') {
+                <button type="button" class="btn btn-violet" (click)="confirmPartialApproval()" [disabled]="processing">
+                  {{ decisionForm.get('approvedAmount')?.value == calculatedReimbursement ? 'Confirm Approval' : 'Confirm Partial Approval' }}
+                </button>
+              }
+              @if (actionType === 'reject') {
+                <button type="button" class="btn btn-danger" (click)="confirmReject()" [disabled]="processing">
+                  Confirm Rejection
+                </button>
+              }
+              @if (actionType === 'more-info') {
+                <button type="button" class="btn btn-primary" (click)="confirmMoreInformation()" [disabled]="processing">
+                  Send Request
+                </button>
+              }
+            </div>
+          </form>
+        </div>
+      }
+    </section>
+
+    <!-- DECISION HISTORY -->
+    <section class="surface-card section-gap">
+      <div class="card-header">
+        <div>
+          <h2>Decision History</h2>
+          <p>Audit log of claim workflow transitions</p>
+        </div>
+      </div>
+
+      @if (claim.decisionHistory.length === 0) {
+        <div class="empty-state">No claim decisions have been recorded yet.</div>
+      } @else {
+        <div class="timeline">
+          @for (decision of claim.decisionHistory; track decision.decisionDate) {
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <strong>{{ decision.decision }}</strong>
+                  <span class="tabular">{{ decision.decisionDate | date:'dd MMM yyyy, h:mm a' }}</span>
+                </div>
+                @if (decision.reason) {
+                  <p>{{ decision.reason }}</p>
+                }
+                @if (decision.approvedAmount > 0) {
+                  <div class="decision-amt tabular">
+                    Approved Amount: <strong>{{ decision.approvedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+</div>
