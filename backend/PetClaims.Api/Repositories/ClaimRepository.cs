@@ -192,11 +192,6 @@ public Task UpdateAsync(Claim claim)
                     await _context.Claims.CountAsync(
                         c => c.Status == "Rejected"),
 
-                MoreInformationRequiredCount =
-                    await _context.Claims.CountAsync(
-                        c => c.Status ==
-                             "More Information Required"),
-
                 TotalClaimedAmount =
                     await _context.Claims.SumAsync(
                         c => c.ClaimedAmount),

@@ -109,21 +109,6 @@ public async Task<ActionResult<ClaimDetailsDto>> UpdateClaim(
             return Ok(claim);
         }
 
-        // POST: /api/claims/{claimNumber}/more-information
-[HttpPost("{claimNumber}/more-information")]
-public async Task<ActionResult<ClaimDetailsDto>>
-    RequestMoreInformation(
-        string claimNumber,
-        [FromBody] MoreInformationDto dto)
-{
-    var claim =
-        await _claimService.RequestMoreInformationAsync(
-            claimNumber,
-            dto);
-
-    return Ok(claim);
-}
-
         [HttpGet("dashboard")]
 public async Task<ActionResult<DashboardDto>> GetDashboard()
 {

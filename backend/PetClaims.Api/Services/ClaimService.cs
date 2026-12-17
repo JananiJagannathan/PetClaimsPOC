@@ -259,11 +259,10 @@ namespace PetClaims.Api.Services
             var claim =
                 await GetRequiredClaimAsync(claimNumber);
 
-            if (claim.Status != "Submitted" &&
-                claim.Status != "More Information Required")
+            if (claim.Status != "Submitted")
             {
                 throw new BusinessException(
-                    "Only submitted or more information required claims can be moved to review.");
+                    "Only submitted claims can be moved to review.");
             }
 
             claim.Status = "Under Review";
@@ -489,66 +488,6 @@ var maximumAllowed =
                 claim,
                 claim.Policy!);
         }
-
-
-        public async Task<ClaimDetailsDto>
-            RequestMoreInformationAsync(
-                string claimNumber,
-                MoreInformationDto dto)
-        {
-            var claim =
-                await GetRequiredClaimAsync(claimNumber);
-
-            if (IsFinalised(claim.Status))
-            {
-                throw new BusinessException(
-                    "A finalised claim cannot be processed again.");
-            }
-
-            if (claim.Status != "Under Review")
-            {
-                throw new BusinessException(
-                    "Claim must be under review before requesting more information.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.Reason))
-            {
-                throw new BusinessException(
-                    "Reason is required when requesting more information.");
-            }
-
-            claim.Status =
-                "More Information Required";
-
-            claim.ClaimDecisions.Add(
-                new ClaimDecision
-                {
-                    Decision =
-                        "More Information Required",
-
-                    DecisionDate =
-                        DateTime.UtcNow,
-
-                    Reason =
-                        dto.Reason,
-
-                    ApprovedAmount =
-                        0
-                });
-
-            await _claimRepository.UpdateAsync(claim);
-            await _claimRepository.SaveChangesAsync();
-
-            _logger.LogInformation(
-                "More information requested for claim {ClaimNumber}. Reason: {Reason}",
-                claim.ClaimNumber,
-                dto.Reason);
-
-            return await MapToDetailsDtoAsync(
-                claim,
-                claim.Policy!);
-        }
-
 
 
         public async Task<DashboardDto> GetDashboardAsync()

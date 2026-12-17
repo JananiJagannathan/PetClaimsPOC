@@ -437,40 +437,6 @@ namespace PetClaims.Tests
                 .Decision.Should().Be("Under Review");
         }
 
-        [Test]
-public async Task RequestMoreInformation_UnderReviewClaim_Succeeds()
-{
-    var policy = CreateActivePolicy();
-
-    var claim = CreateUnderReviewClaim(
-        "CLM-MOREINFO",
-        policy);
-
-    _claimRepositoryMock
-        .Setup(x =>
-            x.GetByClaimNumberAsync("CLM-MOREINFO"))
-        .ReturnsAsync(claim);
-
-    SetupCommonRepositoryMethods(policy);
-
-    var result =
-        await _service.RequestMoreInformationAsync(
-            "CLM-MOREINFO",
-            new MoreInformationDto
-            {
-                Reason = "Detailed invoice required."
-            });
-
-    result.Status
-        .Should()
-        .Be("More Information Required");
-
-    claim.ClaimDecisions
-        .Should()
-        .Contain(x =>
-            x.Decision == "More Information Required");
-}
-
 [Test]
 public async Task ApproveClaim_LowerAmount_ReturnsPartiallyApproved()
 {

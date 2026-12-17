@@ -12,8 +12,6 @@ namespace PetClaims.Api.DTOs
 
         public int RejectedCount { get; set; }
 
-        public int MoreInformationRequiredCount { get; set; }
-
         public decimal TotalClaimedAmount { get; set; }
 
         public decimal TotalApprovedAmount { get; set; }

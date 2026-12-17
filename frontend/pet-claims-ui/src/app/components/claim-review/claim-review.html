@@ -48,7 +48,6 @@
           [class.approved-status]="claim.status === 'Approved'"
           [class.partial-status]="claim.status === 'Partially Approved'"
           [class.rejected-status]="claim.status === 'Rejected'"
-          [class.info-status]="claim.status === 'More Information Required'"
         >
           {{ claim.status }}
         </span>
@@ -66,12 +65,11 @@
         <div
           class="step-node"
           [class.done]="isUnderReview() || isFinalised()"
-          [class.active]="isMoreInformationRequired()"
         >
           <div class="step-circle">{{ isUnderReview() || isFinalised() ? '✓' : '⏳' }}</div>
           <div class="step-meta">
             <strong>Under Review</strong>
-            <span>{{ isMoreInformationRequired() ? 'More info requested' : 'Adjuster review' }}</span>
+            <span>Adjuster review</span>
           </div>
         </div>
 
@@ -193,6 +191,12 @@
           <strong class="approved-val tabular">{{ claim.approvedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
         </div>
       </div>
+
+      @if (calculatedReimbursement > claim.remainingAnnualLimit && claim.remainingAnnualLimit > 0) {
+        <div class="alert-banner info limit-warning">
+          Calculated reimbursement ({{ calculatedReimbursement | currency:'USD':'symbol':'1.0-0' }}) exceeds the remaining annual limit, so maximum approval is capped at <strong>{{ claim.remainingAnnualLimit | currency:'USD':'symbol':'1.0-0' }}</strong>.
+        </div>
+      }
     </section>
 
     <!-- ACTIONS -->
@@ -209,15 +213,6 @@
           <p>This claim is submitted and ready for adjuster review.</p>
           <button type="button" class="btn btn-primary" (click)="startReview()" [disabled]="processing">
             {{ processing ? 'Processing...' : 'Start Review' }}
-          </button>
-        </div>
-      }
-
-      @if (isMoreInformationRequired()) {
-        <div class="workflow-bar">
-          <p>Additional information was requested. Return to review once documentation is available.</p>
-          <button type="button" class="btn btn-primary" (click)="startReview()" [disabled]="processing">
-            Return to Review
           </button>
         </div>
       }
@@ -243,9 +238,6 @@
           <button type="button" class="btn btn-danger" (click)="showReject()">
             Reject
           </button>
-          <button type="button" class="btn btn-secondary" (click)="showMoreInformation()">
-            Request More Info
-          </button>
         </div>
       }
 
@@ -261,7 +253,6 @@
             @if (actionType === 'approve') { Approve Claim }
             @if (actionType === 'partial') { Partially Approve Claim }
             @if (actionType === 'reject') { Reject Claim }
-            @if (actionType === 'more-info') { Request Additional Information }
           </h3>
 
           <form [formGroup]="decisionForm">
@@ -299,11 +290,6 @@
               @if (actionType === 'reject') {
                 <button type="button" class="btn btn-danger" (click)="confirmReject()" [disabled]="processing">
                   Confirm Rejection
-                </button>
-              }
-              @if (actionType === 'more-info') {
-                <button type="button" class="btn btn-primary" (click)="confirmMoreInformation()" [disabled]="processing">
-                  Send Request
                 </button>
               }
             </div>

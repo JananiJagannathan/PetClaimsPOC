@@ -56,15 +56,6 @@ export interface RejectClaimRequest {
 
 
 // --------------------------------------------------
-// MORE INFORMATION REQUEST
-// --------------------------------------------------
-
-export interface MoreInformationRequest {
-  reason: string;
-}
-
-
-// --------------------------------------------------
 // CLAIM SEARCH FILTER
 // --------------------------------------------------
 
@@ -286,22 +277,6 @@ export class ClaimService {
 
     return this.http.post<Claim>(
       `${this.apiUrl}/${claimNumber}/reject`,
-      request
-    );
-  }
-
-
-  // ------------------------------------------------
-  // REQUEST MORE INFORMATION
-  // ------------------------------------------------
-
-  requestMoreInformation(
-    claimNumber: string,
-    request: MoreInformationRequest
-  ): Observable<Claim> {
-
-    return this.http.post<Claim>(
-      `${this.apiUrl}/${claimNumber}/more-information`,
       request
     );
   }

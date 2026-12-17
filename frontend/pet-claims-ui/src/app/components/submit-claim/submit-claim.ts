@@ -1,7 +1,6 @@
 import {
   ChangeDetectorRef,
   Component,
-  OnInit,
   inject
 } from '@angular/core';
 
@@ -36,7 +35,7 @@ import { Claim } from '../../models/claim.model';
   templateUrl: './submit-claim.html',
   styleUrl: './submit-claim.css'
 })
-export class SubmitClaim implements OnInit {
+export class SubmitClaim {
 
   private readonly fb = inject(FormBuilder);
   private readonly policyService = inject(PolicyService);
@@ -49,7 +48,6 @@ export class SubmitClaim implements OnInit {
 
   currentStep: 1 | 2 | 3 | 4 = 1;
 
-  availablePolicies: Policy[] = [];
   policy: Policy | null = null;
 
   checkingPolicy = false;
@@ -76,18 +74,6 @@ export class SubmitClaim implements OnInit {
     documentName: ['']
   });
 
-  ngOnInit(): void {
-    this.policyService.getPolicies().subscribe({
-      next: (policies) => {
-        this.availablePolicies = policies;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        // Optional helper chips; manual entry still works
-      }
-    });
-  }
-
   get f() {
     return this.claimForm.controls;
   }
@@ -112,13 +98,32 @@ export class SubmitClaim implements OnInit {
     return Math.max(0, this.enteredClaimAmount - this.policy.deductible);
   }
 
+  get estimatedUncappedPayout(): number {
+    if (!this.policy) {
+      return 0;
+    }
+    return (
+      (this.estimatedEligibleAmount * this.policy.reimbursementPercentage) / 100
+    );
+  }
+
   get estimatedMaxPayout(): number {
     if (!this.policy) {
       return 0;
     }
-    const raw =
-      (this.estimatedEligibleAmount * this.policy.reimbursementPercentage) / 100;
-    return Math.min(raw, this.enteredClaimAmount, this.policy.annualLimit);
+    return Math.min(
+      this.estimatedUncappedPayout,
+      this.enteredClaimAmount,
+      this.policy.annualLimit
+    );
+  }
+
+  get exceedsAnnualLimit(): boolean {
+    return (
+      !!this.policy &&
+      (this.enteredClaimAmount > this.policy.annualLimit ||
+        this.estimatedUncappedPayout > this.policy.annualLimit)
+    );
   }
 
   get wizardProgressPercent(): number {
@@ -128,11 +133,6 @@ export class SubmitClaim implements OnInit {
   // --------------------------------------------------
   // CHECK POLICY ELIGIBILITY
   // --------------------------------------------------
-
-  selectPolicyNumber(policyNumber: string): void {
-    this.f.policyNumber.setValue(policyNumber);
-    this.checkPolicy();
-  }
 
   checkPolicy(): void {
     const policyNumber = this.f.policyNumber.value.trim();

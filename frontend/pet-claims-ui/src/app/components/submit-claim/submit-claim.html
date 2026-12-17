@@ -120,22 +120,6 @@
             </button>
           </div>
 
-          @if (availablePolicies.length > 0) {
-            <div class="quick-policies">
-              <span>Quick select:</span>
-              @for (p of availablePolicies; track p.policyNumber) {
-                <button
-                  type="button"
-                  class="policy-chip"
-                  [class.selected]="f.policyNumber.value === p.policyNumber"
-                  (click)="selectPolicyNumber(p.policyNumber)"
-                >
-                  {{ p.policyNumber }} · {{ p.petName }} ({{ p.status }})
-                </button>
-              }
-            </div>
-          }
-
           @if (policyError) {
             <div class="alert-banner error">{{ policyError }}</div>
           }
@@ -255,6 +239,11 @@
               @if (policy && f.claimedAmount.touched && enteredClaimAmount > 0 && enteredClaimAmount <= policy.deductible) {
                 <small class="validation-error">
                   Must exceed the policy deductible of {{ policy.deductible | currency:'USD':'symbol':'1.0-0' }}.
+                </small>
+              }
+              @if (exceedsAnnualLimit && policy) {
+                <small class="limit-notice">
+                  Note: Exceeds the {{ policy.annualLimit | currency:'USD':'symbol':'1.0-0' }} annual limit. Max payout will be capped at your remaining annual limit.
                 </small>
               }
             </div>
@@ -471,6 +460,12 @@
           <dd>{{ estimatedMaxPayout | currency:'USD':'symbol':'1.0-0' }}</dd>
         </div>
       </dl>
+
+      @if (exceedsAnnualLimit && policy) {
+        <div class="preview-limit-note">
+          Capped by {{ policy.annualLimit | currency:'USD':'symbol':'1.0-0' }} annual limit (subject to prior approved claims).
+        </div>
+      }
     </aside>
 
   </div>

@@ -326,7 +326,6 @@
                     [class.review-status]="claim.status === 'Under Review'"
                     [class.rejected-status]="claim.status === 'Rejected'"
                     [class.partial-status]="claim.status === 'Partially Approved'"
-                    [class.info-status]="claim.status === 'More Information Required'"
                   >
                     {{ claim.status }}
                   </span>
@@ -375,7 +374,6 @@
             [class.review-status]="selectedClaim.status === 'Under Review'"
             [class.rejected-status]="selectedClaim.status === 'Rejected'"
             [class.partial-status]="selectedClaim.status === 'Partially Approved'"
-            [class.info-status]="selectedClaim.status === 'More Information Required'"
           >
             {{ selectedClaim.status }}
           </span>
@@ -398,16 +396,13 @@
         <div
           class="step-node"
           [class.done]="selectedClaim.status === 'Under Review' || isFinalised(selectedClaim.status)"
-          [class.active]="selectedClaim.status === 'More Information Required'"
         >
           <div class="step-circle">
             {{ selectedClaim.status === 'Under Review' || isFinalised(selectedClaim.status) ? '✓' : '⏳' }}
           </div>
           <div class="step-meta">
             <strong>Under Review</strong>
-            <span>
-              {{ selectedClaim.status === 'More Information Required' ? 'More info requested' : 'Adjuster assessment' }}
-            </span>
+            <span>Adjuster assessment</span>
           </div>
         </div>
 

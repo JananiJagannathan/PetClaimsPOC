@@ -66,7 +66,6 @@ export class ClaimReview implements OnInit {
     'approve' |
     'partial' |
     'reject' |
-    'more-info' |
     null = null;
 
 
@@ -253,23 +252,6 @@ export class ClaimReview implements OnInit {
     this.clearMessages();
 
     this.actionType = 'reject';
-
-    this.decisionForm.reset({
-      approvedAmount: 0,
-      reason: ''
-    });
-  }
-
-
-  // -----------------------------------------------
-  // SHOW MORE INFORMATION FORM
-  // -----------------------------------------------
-
-  showMoreInformation(): void {
-
-    this.clearMessages();
-
-    this.actionType = 'more-info';
 
     this.decisionForm.reset({
       approvedAmount: 0,
@@ -475,58 +457,6 @@ export class ClaimReview implements OnInit {
 
 
   // -----------------------------------------------
-  // REQUEST MORE INFORMATION
-  // -----------------------------------------------
-
-  confirmMoreInformation(): void {
-
-    if (!this.claim) {
-      return;
-    }
-
-    const reason =
-      this.f.reason.value.trim();
-
-    if (!reason) {
-
-      this.f.reason.markAsTouched();
-
-      return;
-    }
-
-    this.processing = true;
-
-    this.clearMessages();
-
-    this.claimService
-      .requestMoreInformation(
-        this.claim.claimNumber,
-        {
-          reason: reason
-        }
-      )
-      .subscribe({
-
-        next: (claim) => {
-
-          this.actionCompleted(
-            claim,
-            'Additional information requested successfully.'
-          );
-
-        },
-
-        error: (error) => {
-
-          this.handleError(error);
-
-        }
-
-      });
-  }
-
-
-  // -----------------------------------------------
   // STATUS HELPERS
   // -----------------------------------------------
 
@@ -541,13 +471,6 @@ export class ClaimReview implements OnInit {
 
     return this.claim?.status
       === 'Under Review';
-  }
-
-
-  isMoreInformationRequired(): boolean {
-
-    return this.claim?.status
-      === 'More Information Required';
   }
 
 

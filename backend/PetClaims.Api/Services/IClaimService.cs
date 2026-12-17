@@ -27,9 +27,6 @@ namespace PetClaims.Api.Services
         Task<ClaimDetailsDto> RejectClaimAsync(
             string claimNumber,
             RejectClaimDto dto);
-        Task<ClaimDetailsDto> RequestMoreInformationAsync(
-    string claimNumber,
-    MoreInformationDto dto);
 
         Task<DashboardDto> GetDashboardAsync();
 

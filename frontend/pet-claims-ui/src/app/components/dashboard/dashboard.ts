@@ -60,8 +60,7 @@ export class Dashboard implements OnInit {
     'Under Review',
     'Approved',
     'Partially Approved',
-    'Rejected',
-    'More Information Required'
+    'Rejected'
   ];
 
   ngOnInit(): void {
@@ -133,8 +132,7 @@ export class Dashboard implements OnInit {
       this.dashboard.underReviewCount +
       this.dashboard.approvedCount +
       this.dashboard.partiallyApprovedCount +
-      this.dashboard.rejectedCount +
-      this.dashboard.moreInformationRequiredCount
+      this.dashboard.rejectedCount
     );
   }
 
@@ -196,8 +194,7 @@ export class Dashboard implements OnInit {
       { label: 'Under Review', count: this.dashboard.underReviewCount, color: '#f59e0b' },
       { label: 'Approved', count: this.dashboard.approvedCount, color: '#10b981' },
       { label: 'Partially Approved', count: this.dashboard.partiallyApprovedCount, color: '#8b5cf6' },
-      { label: 'Rejected', count: this.dashboard.rejectedCount, color: '#ef4444' },
-      { label: 'More Info', count: this.dashboard.moreInformationRequiredCount, color: '#06b6d4' }
+      { label: 'Rejected', count: this.dashboard.rejectedCount, color: '#ef4444' }
     ].filter((i) => i.count > 0);
 
     const total = items.reduce((sum, i) => sum + i.count, 0);

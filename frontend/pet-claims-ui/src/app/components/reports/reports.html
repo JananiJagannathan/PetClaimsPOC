@@ -52,7 +52,6 @@
             <option value="Approved">Approved</option>
             <option value="Partially Approved">Partially Approved</option>
             <option value="Rejected">Rejected</option>
-            <option value="More Information Required">More Information Required</option>
           </select>
         </div>
 
@@ -183,7 +182,6 @@
                     [class.review-status]="claim.status === 'Under Review'"
                     [class.rejected-status]="claim.status === 'Rejected'"
                     [class.partial-status]="claim.status === 'Partially Approved'"
-                    [class.info-status]="claim.status === 'More Information Required'"
                   >
                     {{ claim.status }}
                   </span>
@@ -201,91 +199,90 @@
     }
   </section>
 
-  <!-- MONTHLY + TOP 5 SPLIT -->
-  <div class="reports-split section-gap">
-    <section class="surface-card">
-      <div class="card-header">
-        <div>
-          <h2>Monthly Claims Breakdown</h2>
-          <p>Monthly claim volume, totals, and average</p>
-        </div>
+  <!-- MONTHLY BREAKDOWN (1ST) -->
+  <section class="surface-card section-gap">
+    <div class="card-header">
+      <div>
+        <h2>Monthly Claims Breakdown</h2>
+        <p>Monthly claim volume, totals, and average</p>
       </div>
+    </div>
 
-      @if (monthlyReports.length === 0) {
-        <div class="empty-state">No monthly report data available.</div>
-      } @else {
-        <div class="month-bars">
-          @for (report of monthlyReports; track report.year + '-' + report.month) {
-            <div class="month-bar-row">
-              <div class="month-bar-label">
-                <strong>{{ report.monthName }} {{ report.year }}</strong>
-                <span class="tabular">{{ report.claimCount }} claim(s)</span>
-              </div>
-              <div class="month-bar-track">
-                <div class="month-bar-fill" [style.width.%]="monthBarWidth(report.totalClaimedAmount)"></div>
-              </div>
-              <div class="month-bar-values tabular">
-                <strong>{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
-                <small>Approved: {{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</small>
-              </div>
+    @if (monthlyReports.length === 0) {
+      <div class="empty-state">No monthly report data available.</div>
+    } @else {
+      <div class="month-bars">
+        @for (report of monthlyReports; track report.year + '-' + report.month) {
+          <div class="month-bar-row">
+            <div class="month-bar-label">
+              <strong>{{ report.monthName }} {{ report.year }}</strong>
+              <span class="tabular">{{ report.claimCount }} claim(s)</span>
             </div>
-          }
-        </div>
-
-        <div class="data-table-wrap table-top-space">
-          <table class="data-table compact-table">
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Claims</th>
-                <th>Total Claimed</th>
-                <th>Total Approved</th>
-                <th>Average</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (report of monthlyReports; track report.year + '-' + report.month) {
-                <tr>
-                  <td>{{ report.monthName }} {{ report.year }}</td>
-                  <td class="tabular">{{ report.claimCount }}</td>
-                  <td class="tabular">{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
-                  <td class="tabular">{{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
-                  <td class="tabular">{{ report.averageClaimAmount | currency:'USD':'symbol':'1.0-0' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-
-    <section class="surface-card">
-      <div class="card-header">
-        <div>
-          <h2>Highest-Value Claims</h2>
-          <p>Top 5 claims by claimed amount</p>
-        </div>
+            <div class="month-bar-track">
+              <div class="month-bar-fill" [style.width.%]="monthBarWidth(report.totalClaimedAmount)"></div>
+            </div>
+            <div class="month-bar-values tabular">
+              <strong>{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</strong>
+              <small>Approved: {{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</small>
+            </div>
+          </div>
+        }
       </div>
 
-      @if (highestValueClaims.length === 0) {
-        <div class="empty-state">No claim data available.</div>
-      } @else {
-        <div class="highest-list">
-          @for (claim of highestValueClaims; track claim.claimNumber; let idx = $index) {
-            <a class="highest-item" [routerLink]="['/claims', claim.claimNumber]">
-              <span class="rank-pill">{{ idx + 1 }}</span>
-              <div class="highest-meta">
-                <strong class="tabular">{{ claim.claimNumber }}</strong>
-                <small>{{ claim.petName }} · {{ claim.policyNumber }} · {{ claim.diagnosis }}</small>
-              </div>
-              <strong class="highest-val tabular">
-                {{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}
-              </strong>
-            </a>
-          }
-        </div>
-      }
-    </section>
-  </div>
+      <div class="data-table-wrap table-top-space">
+        <table class="data-table compact-table">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Claims</th>
+              <th>Total Claimed</th>
+              <th>Total Approved</th>
+              <th>Average</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (report of monthlyReports; track report.year + '-' + report.month) {
+              <tr>
+                <td>{{ report.monthName }} {{ report.year }}</td>
+                <td class="tabular">{{ report.claimCount }}</td>
+                <td class="tabular">{{ report.totalClaimedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                <td class="tabular">{{ report.totalApprovedAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+                <td class="tabular">{{ report.averageClaimAmount | currency:'USD':'symbol':'1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- HIGHEST-VALUE CLAIMS (2ND) -->
+  <section class="surface-card section-gap">
+    <div class="card-header">
+      <div>
+        <h2>Highest-Value Claims</h2>
+        <p>Top 5 claims by claimed amount</p>
+      </div>
+    </div>
+
+    @if (highestValueClaims.length === 0) {
+      <div class="empty-state">No claim data available.</div>
+    } @else {
+      <div class="highest-list">
+        @for (claim of highestValueClaims; track claim.claimNumber; let idx = $index) {
+          <a class="highest-item" [routerLink]="['/claims', claim.claimNumber]">
+            <span class="rank-pill">{{ idx + 1 }}</span>
+            <div class="highest-meta">
+              <strong class="tabular">{{ claim.claimNumber }}</strong>
+              <small>{{ claim.petName }} · {{ claim.policyNumber }} · {{ claim.diagnosis }}</small>
+            </div>
+            <strong class="highest-val tabular">
+              {{ claim.claimedAmount | currency:'USD':'symbol':'1.0-0' }}
+            </strong>
+          </a>
+        }
+      </div>
+    }
+  </section>
 
 </div>

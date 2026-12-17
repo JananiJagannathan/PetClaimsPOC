@@ -4,7 +4,6 @@ export interface Dashboard {
   approvedCount: number;
   partiallyApprovedCount: number;
   rejectedCount: number;
-  moreInformationRequiredCount: number;
 
   totalClaimedAmount: number;
   totalApprovedAmount: number;
